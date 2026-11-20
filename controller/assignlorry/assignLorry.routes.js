@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const assignLorryController = require("./assignLorry.controller");
 const containerDocument = require("./containerDocument.controller");
+const otReceipt = require("./otReceipt.controller");
 const assignmentExport = require("./assignmentExport.controller");
 const { checkToken } = require("../../middleware/token");
 const { loadAuthRole, requireCan, requireAny } = require("../../middleware/rbac");
@@ -13,6 +14,9 @@ const editAssignment = [...withRole, requireCan(16)];
 const addContainer = [...withRole, requireCan(18)];
 const editContainer = [...withRole, requireCan(19)];
 const viewContainers = [...withRole, requireCan(17)];
+const viewOtReceipts = [...withRole, requireAny([72, 73, 74])];
+const addOtReceipts = [...withRole, requireCan(73)];
+const editOtReceipts = [...withRole, requireCan(74)];
 
 router
   .post("/", ...addAssignment, assignLorryController.createAssignLorry)
@@ -38,6 +42,7 @@ router.get(
   ...viewContainers,
   assignLorryController.getFclExtended
 );
+router.get("/ot-receipts", ...viewOtReceipts, otReceipt.listOtReceipts);
 router.get(
   "/:id/export/pdf",
   ...viewAssignment,
@@ -72,6 +77,17 @@ router.delete(
   "/:id/containers/:containerId/documents/:docId",
   ...editContainer,
   containerDocument.deleteContainerDocument
+);
+router.post("/:id/ot-receipts", ...addOtReceipts, otReceipt.createOtReceipt);
+router.patch(
+  "/:id/ot-receipts/:receiptId",
+  ...editOtReceipts,
+  otReceipt.updateOtReceipt
+);
+router.get(
+  "/:id/ot-receipts/:receiptId/file",
+  ...viewOtReceipts,
+  otReceipt.getOtReceiptFile
 );
 router
   .delete("/:id/containers/:containerId", ...editContainer, assignLorryController.removeContainer)

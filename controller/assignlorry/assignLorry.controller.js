@@ -181,6 +181,10 @@ async function loadAssignmentForSync(id) {
       ...container,
       lorryNum: container.lorryNum || container.lorryId?.lorryNum,
       capacity: container.capacity || container.lorryId?.capacity,
+      owner:
+        container.owner ||
+        container.lorryId?.owner?._id ||
+        container.lorryId?.owner,
       lorryOwner:
         container.lorryOwner ||
         container.lorryId?.owner?.ownerName ||
@@ -483,6 +487,10 @@ exports.getAllAssignLorries = async (req, res) => {
         ...container,
         lorryNum: container.lorryNum || container.lorryId?.lorryNum,
         capacity: container.capacity || container.lorryId?.capacity,
+        owner:
+          container.owner ||
+          container.lorryId?.owner?._id ||
+          container.lorryId?.owner,
         lorryOwner:
           container.lorryOwner ||
           container.lorryId?.owner?.ownerName ||
@@ -856,6 +864,7 @@ exports.getAssignLorryByIds = async (req, res) => {
           item: { $first: "$item" },
           exporter: { $first: "$exporter" },
           importer: { $first: "$importer" },
+          otReceipts: { $first: "$otReceipts" },
           containers: { $push: "$containers" },
         },
       },
@@ -864,6 +873,7 @@ exports.getAssignLorryByIds = async (req, res) => {
         $project: {
           _id: 1,
           containers: 1,
+          otReceipts: { $ifNull: ["$otReceipts", []] },
           createdAt: 1,
           updatedAt: 1,
           blNo: 1,

@@ -228,6 +228,81 @@ const assignLorrySchema = new mongoose.Schema(
       },
     ],
 
+    otReceipts: [
+      {
+        date: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        amount: {
+          type: Number,
+          required: true,
+          min: 0,
+        },
+        lorryOwnerId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "LorryOwner",
+          required: true,
+        },
+        lorryOwnerName: {
+          type: String,
+          trim: true,
+          default: "",
+        },
+        containerIds: [
+          {
+            type: mongoose.Schema.Types.ObjectId,
+          },
+        ],
+        containerNos: [
+          {
+            type: String,
+            trim: true,
+          },
+        ],
+        status: {
+          type: String,
+          enum: ["pending", "paid", "approved"],
+          default: "pending",
+        },
+        originalName: {
+          type: String,
+          trim: true,
+          default: "",
+        },
+        mimeType: {
+          type: String,
+          trim: true,
+          default: "",
+        },
+        size: {
+          type: Number,
+          default: 0,
+        },
+        storageKey: {
+          type: String,
+          trim: true,
+          default: "",
+        },
+        createdBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+        updatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+        updatedAt: {
+          type: Date,
+        },
+      },
+    ],
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
