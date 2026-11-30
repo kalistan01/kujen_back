@@ -864,6 +864,7 @@ exports.getAssignLorryByIds = async (req, res) => {
           item: { $first: "$item" },
           exporter: { $first: "$exporter" },
           importer: { $first: "$importer" },
+          blCharges: { $first: "$blCharges" },
           otReceipts: { $first: "$otReceipts" },
           containers: { $push: "$containers" },
         },
@@ -884,6 +885,7 @@ exports.getAssignLorryByIds = async (req, res) => {
           item: 1,
           exporter: 1,
           importer: 1,
+          blCharges: 1,
           createdBy: "$createdBy.fullName",
           updatedBy: "$updatedBy.fullName",
         },
@@ -1098,6 +1100,75 @@ exports.updateBasicinfo = async (req, res) => {
     });
   }
 };
+const blChargeAmount = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+};
+
+const blChargeRows = (rows, withName = false) =>
+  (Array.isArray(rows) ? rows : [])
+    .map((row) => {
+      const amount = blChargeAmount(row?.amount);
+      if (!withName) return { amount };
+      return { name: String(row?.name || "").trim(), amount };
+    })
+    .filter((row) => row.amount > 0 || (withName && row.name));
+
+exports.updateBlCharges = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userid } = req.tokenData;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Assignment ID format.",
+      });
+    }
+
+    const body = req.body || {};
+    const blCharges = {
+      doCharges: blChargeAmount(body.doCharges),
+      containerDeposit: blChargeAmount(body.containerDeposit),
+      slpaCharges: blChargeAmount(body.slpaCharges),
+      slsiCharge: blChargeAmount(body.slsiCharge),
+      rctCharges: blChargeAmount(body.rctCharges),
+      portRent: blChargeRows(body.portRent),
+      shippingRent: blChargeRows(body.shippingRent),
+      duty: blChargeAmount(body.duty),
+      clearingFee: blChargeAmount(body.clearingFee),
+      transport: blChargeAmount(body.transport),
+      transportCommission: blChargeAmount(body.transportCommission),
+      others: blChargeRows(body.others, true),
+      updatedAt: new Date(),
+    };
+
+    const updatedAssignment = await AssignLorry.findByIdAndUpdate(
+      id,
+      { $set: { blCharges, updatedBy: userid } },
+      { new: true }
+    );
+
+    if (!updatedAssignment) {
+      return res.status(404).json({
+        success: false,
+        message: "Assignment not found.",
+      });
+    }
+
+    syncAssignment(req, "updated", id);
+    res.status(200).json({
+      success: true,
+      message: "BL charges updated successfully.",
+      data: { blCharges: updatedAssignment.toObject().blCharges },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Could not update BL charges. Please try again.",
+    });
+  }
+};
+
 exports.addContainer = async (req, res) => {
   try {
     const { id } = req.params;

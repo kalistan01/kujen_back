@@ -38,6 +38,34 @@ const assignLorrySchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    blCharges: {
+      doCharges: { type: Number, default: 0 },
+      containerDeposit: { type: Number, default: 0 },
+      slpaCharges: { type: Number, default: 0 },
+      slsiCharge: { type: Number, default: 0 },
+      rctCharges: { type: Number, default: 0 },
+      portRent: [
+        {
+          amount: { type: Number, default: 0 },
+        },
+      ],
+      shippingRent: [
+        {
+          amount: { type: Number, default: 0 },
+        },
+      ],
+      duty: { type: Number, default: 0 },
+      clearingFee: { type: Number, default: 0 },
+      transport: { type: Number, default: 0 },
+      transportCommission: { type: Number, default: 0 },
+      others: [
+        {
+          name: { type: String, trim: true, default: "" },
+          amount: { type: Number, default: 0 },
+        },
+      ],
+      updatedAt: { type: Date },
+    },
 
     containers: [
       {

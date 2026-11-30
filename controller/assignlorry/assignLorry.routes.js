@@ -58,6 +58,11 @@ router
   .delete("/:id", ...editAssignment, assignLorryController.deleteAssignLorry)
   .patch("/:id", ...editAssignment, assignLorryController.updateBasicinfo);
 router.patch(
+  "/:id/bl-charges",
+  ...editAssignment,
+  assignLorryController.updateBlCharges
+);
+router.patch(
   "/:id/pay-balances",
   ...editContainer,
   assignLorryController.payContainersBalance
