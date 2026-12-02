@@ -1105,11 +1105,16 @@ const blChargeAmount = (value) => {
   return Number.isFinite(number) && number > 0 ? number : 0;
 };
 
+const blChargeDate = (value) => {
+  const text = String(value || "").trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "";
+};
+
 const blChargeRows = (rows, withName = false) =>
   (Array.isArray(rows) ? rows : [])
     .map((row) => {
       const amount = blChargeAmount(row?.amount);
-      if (!withName) return { amount };
+      if (!withName) return { date: blChargeDate(row?.date), amount };
       return { name: String(row?.name || "").trim(), amount };
     })
     .filter((row) => row.amount > 0 || (withName && row.name));
@@ -1127,6 +1132,10 @@ exports.updateBlCharges = async (req, res) => {
 
     const body = req.body || {};
     const blCharges = {
+      impNo: String(body.impNo || "").trim().slice(0, 100),
+      shippingLine: mongoose.Types.ObjectId.isValid(body.shippingLine)
+        ? body.shippingLine
+        : null,
       doCharges: blChargeAmount(body.doCharges),
       containerDeposit: blChargeAmount(body.containerDeposit),
       slpaCharges: blChargeAmount(body.slpaCharges),
@@ -1135,6 +1144,7 @@ exports.updateBlCharges = async (req, res) => {
       portRent: blChargeRows(body.portRent),
       shippingRent: blChargeRows(body.shippingRent),
       duty: blChargeAmount(body.duty),
+      dutyReceiptNo: String(body.dutyReceiptNo || "").trim().slice(0, 100),
       clearingFee: blChargeAmount(body.clearingFee),
       transport: blChargeAmount(body.transport),
       transportCommission: blChargeAmount(body.transportCommission),

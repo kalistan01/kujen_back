@@ -7,6 +7,7 @@ exports.Destination = require("./destination.model");
 exports.HeldUp = require("./heldUp.model");
 exports.OutHire = require("./outHire.model");
 exports.Buyer = require("./buyer.model");
+exports.ShippingLine = require("./shippingLine.model");
 exports.StaffMember = require("./staffMember.model");
 exports.Attendance = require("./attendance.model");
 exports.ActivityLog = require("./activityLog.model");

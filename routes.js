@@ -9,6 +9,7 @@ router.use('/destination', require('./controller/destination/destination.routes'
 router.use('/heldup', require('./controller/heldup/heldup.routes'));
 router.use('/outhire', require('./controller/outhire/outhire.routes'));
 router.use('/buyer', require('./controller/buyer/buyer.routes'));
+router.use('/shipping-line', require('./controller/shippingLine/shippingLine.routes'));
 router.use('/staff-member', require('./controller/staffMember/staffMember.routes'));
 router.use('/attendance', require('./controller/attendance/attendance.routes'));
 router.use('/dashboard', require('./controller/dashboard/dashboad.routes'));

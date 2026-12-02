@@ -39,6 +39,12 @@ const assignLorrySchema = new mongoose.Schema(
       trim: true,
     },
     blCharges: {
+      impNo: { type: String, trim: true, default: "" },
+      shippingLine: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ShippingLine",
+        default: null,
+      },
       doCharges: { type: Number, default: 0 },
       containerDeposit: { type: Number, default: 0 },
       slpaCharges: { type: Number, default: 0 },
@@ -46,15 +52,18 @@ const assignLorrySchema = new mongoose.Schema(
       rctCharges: { type: Number, default: 0 },
       portRent: [
         {
+          date: { type: String, trim: true, default: "" },
           amount: { type: Number, default: 0 },
         },
       ],
       shippingRent: [
         {
+          date: { type: String, trim: true, default: "" },
           amount: { type: Number, default: 0 },
         },
       ],
       duty: { type: Number, default: 0 },
+      dutyReceiptNo: { type: String, trim: true, default: "" },
       clearingFee: { type: Number, default: 0 },
       transport: { type: Number, default: 0 },
       transportCommission: { type: Number, default: 0 },
