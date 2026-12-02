@@ -9,11 +9,11 @@ const { loadAuthRole, requireCan, requireAny } = require("../../middleware/rbac.
 
 const router = express.Router();
 const withRole = [checkToken, loadAuthRole];
-// Shipping lines belong to assignment BL charges, so they use the
-// assignment permissions: anyone who can see assignments can list them,
-// and anyone who can edit assignments can add or edit them.
-const viewShippingLine = [...withRole, requireAny([5, 8, 16, 17, 18, 19])];
-const editShippingLine = [...withRole, requireCan(16)];
+// Shipping lines belong to assignment BL charges: anyone who can see
+// assignments or BL charges can list them, and anyone who can edit
+// assignments or BL charges (76) can add or edit them.
+const viewShippingLine = [...withRole, requireAny([5, 8, 16, 17, 18, 19, 75, 76])];
+const editShippingLine = [...withRole, requireAny([16, 76])];
 
 router
   .route("/")

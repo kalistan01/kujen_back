@@ -17,6 +17,8 @@ const viewContainers = [...withRole, requireCan(17)];
 const viewOtReceipts = [...withRole, requireAny([72, 73, 74])];
 const addOtReceipts = [...withRole, requireCan(73)];
 const editOtReceipts = [...withRole, requireCan(74)];
+// 76 = Edit BL Charges (admin always; other roles must be granted it).
+const editBlCharges = [...withRole, requireCan(76)];
 
 router
   .post("/", ...addAssignment, assignLorryController.createAssignLorry)
@@ -59,7 +61,7 @@ router
   .patch("/:id", ...editAssignment, assignLorryController.updateBasicinfo);
 router.patch(
   "/:id/bl-charges",
-  ...editAssignment,
+  ...editBlCharges,
   assignLorryController.updateBlCharges
 );
 router.patch(

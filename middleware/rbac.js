@@ -52,7 +52,17 @@ const MUST_GRANT = new Set([
   52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
   65, 66,
   73, 74,
+  75, 76,
 ]);
+
+// BL charges on assignments: 75 = view, 76 = edit. Admin always has both;
+// other roles must be granted them.
+const BL_CHARGES_VIEW = 75;
+const BL_CHARGES_EDIT = 76;
+
+function canViewBlCharges(role) {
+  return can(role, BL_CHARGES_VIEW) || can(role, BL_CHARGES_EDIT);
+}
 
 function toIdList(value) {
   return (Array.isArray(value) ? value : [])
@@ -317,6 +327,7 @@ function redactAssignment(assignment, role) {
   if (!assignment) return assignment;
   let obj = assignment.toObject ? assignment.toObject() : { ...assignment };
   if (isAdminRole(role)) return obj;
+  if (!canViewBlCharges(role)) delete obj.blCharges;
   if (Array.isArray(obj.containers)) {
     obj.containers = filterContainersByOwnerScope(obj.containers, role);
   }
@@ -408,6 +419,9 @@ function requireAny(ids) {
 
 module.exports = {
   can,
+  canViewBlCharges,
+  BL_CHARGES_VIEW,
+  BL_CHARGES_EDIT,
   canSeeField,
   canAddField,
   canEditField,
