@@ -9,6 +9,7 @@ exports.OutHire = require("./outHire.model");
 exports.Buyer = require("./buyer.model");
 exports.ShippingLine = require("./shippingLine.model");
 exports.Importer = require("./importer.model");
+exports.Item = require("./item.model");
 exports.Advance = require("./advance.model");
 exports.StaffMember = require("./staffMember.model");
 exports.Attendance = require("./attendance.model");

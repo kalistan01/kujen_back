@@ -2,6 +2,20 @@ const mongoose = require("mongoose");
 
 const amount = { type: Number, default: 0, min: [0, "Amounts cannot be negative."] };
 
+// An extra "Others" charge on a BL, with its own title. A BL can have many.
+const otherChargeSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, "Others charge title is required."],
+      trim: true,
+      maxlength: [100, "Others charge title cannot be longer than 100 characters."],
+    },
+    amount,
+  },
+  { _id: true }
+);
+
 // One BL on an advance request: the estimated charges for that BL.
 const advanceItemSchema = new mongoose.Schema(
   {
@@ -10,10 +24,12 @@ const advanceItemSchema = new mongoose.Schema(
     doCharges: amount,
     slpaCharges: amount,
     entry: amount,
+    duty: amount,
     transport: amount,
     slsiCharge: amount,
     portRent: amount,
     shippingRent: amount,
+    others: { type: [otherChargeSchema], default: [] },
   },
   { _id: true }
 );
@@ -41,6 +57,13 @@ const advanceSchema = new mongoose.Schema(
       required: [true, "Importer is required."],
       trim: true,
       maxlength: [120, "Importer cannot be longer than 120 characters."],
+    },
+    // Item picked from the Items list; copied to each BL's assignment.
+    item: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: [120, "Item cannot be longer than 120 characters."],
     },
     date: { type: String, required: [true, "Date is required."], trim: true },
     items: { type: [advanceItemSchema], default: [] },

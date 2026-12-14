@@ -8,6 +8,7 @@ const CHARGE_KEYS = [
   "doCharges",
   "slpaCharges",
   "entry",
+  "duty",
   "transport",
   "slsiCharge",
   "portRent",
@@ -32,8 +33,42 @@ function toAmount(value) {
 
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 
+// "Others" charges: rows with neither a title nor an amount are dropped.
+function readOthers(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((row) => ({
+      title: String(row?.title || "").trim(),
+      amount: toAmount(row?.amount),
+      negative: Number(row?.amount) < 0,
+    }))
+    .filter((row) => row.title || row.amount || row.negative);
+}
+
+// An error message for a BL's "Others" rows, or "" when they are fine.
+function othersError(others, blNo) {
+  if (others.some((row) => row.negative)) return "Amounts cannot be negative.";
+  if (others.some((row) => !row.title)) {
+    return `BL ${blNo}: enter a title for every Others charge.`;
+  }
+  if (others.some((row) => row.title.length > 100)) {
+    return `BL ${blNo}: Others charge title cannot be longer than 100 characters.`;
+  }
+  if (others.some((row) => !row.amount)) {
+    return `BL ${blNo}: enter an amount for every Others charge.`;
+  }
+  return "";
+}
+
+const cleanOthers = (others) => others.map(({ title, amount }) => ({ title, amount }));
+
+function othersTotal(others) {
+  return roundMoney((others || []).reduce((sum, row) => sum + toAmount(row?.amount), 0));
+}
+
 function itemTotal(item) {
-  return roundMoney(CHARGE_KEYS.reduce((sum, key) => sum + toAmount(item[key]), 0));
+  return roundMoney(
+    CHARGE_KEYS.reduce((sum, key) => sum + toAmount(item[key]), 0) + othersTotal(item.others)
+  );
 }
 
 function readItems(list) {
@@ -42,6 +77,7 @@ function readItems(list) {
     CHARGE_KEYS.forEach((key) => {
       item[key] = toAmount(row?.[key]);
     });
+    item.others = readOthers(row?.others);
     return item;
   });
 }
@@ -55,11 +91,15 @@ exports.createAdvance = async (req, res) => {
   const { userid } = req.tokenData;
   const importer = String(req.body?.importer || "").trim();
   const date = String(req.body?.date || "").trim();
+  const itemName = String(req.body?.item || "").trim();
   const items = readItems(req.body?.items);
 
   if (!importer) return sendError(res, 400, "Importer is required.");
   if (importer.length > 120) {
     return sendError(res, 400, "Importer cannot be longer than 120 characters.");
+  }
+  if (itemName.length > 120) {
+    return sendError(res, 400, "Item cannot be longer than 120 characters.");
   }
   if (!isDate(date)) return sendError(res, 400, "Date is required.");
   if (!items.length) return sendError(res, 400, "Add at least one BL.");
@@ -68,6 +108,11 @@ exports.createAdvance = async (req, res) => {
   }
   if (items.some((item) => item.blNo.length > 100)) {
     return sendError(res, 400, "BL number cannot be longer than 100 characters.");
+  }
+  for (const item of items) {
+    const message = othersError(item.others, item.blNo);
+    if (message) return sendError(res, 400, message);
+    item.others = cleanOthers(item.others);
   }
   const seen = new Set();
   for (const item of items) {
@@ -98,11 +143,12 @@ exports.createAdvance = async (req, res) => {
   try {
     const advanceId = new mongoose.Types.ObjectId();
     const now = new Date();
-    // The assignment gets the BL number and importer; charges stay on the advance.
+    // The assignment gets the BL number, importer and item; charges stay on the advance.
     for (const item of items) {
       const assignment = new AssignLorry({
         blNo: item.blNo,
         importer,
+        item: itemName,
         requested: true,
         advance: advanceId,
         containers: [],
@@ -123,6 +169,7 @@ exports.createAdvance = async (req, res) => {
           _id: advanceId,
           advanceNo: await nextAdvanceNo(),
           importer,
+          item: itemName,
           date,
           items,
           estimatedAmount: roundMoney(items.reduce((sum, item) => sum + itemTotal(item), 0)),
@@ -350,7 +397,25 @@ exports.updateAdvanceItems = async (req, res) => {
       if (CHARGE_KEYS.some((key) => Number(row[key]) < 0)) {
         return sendError(res, 400, "Amounts cannot be negative.");
       }
-      const differs = CHARGE_KEYS.some((key) => toAmount(row[key]) !== toAmount(item[key]));
+      // "others" is only changed when the request sends it.
+      const sendsOthers = Array.isArray(row.others);
+      const others = sendsOthers ? readOthers(row.others) : [];
+      if (sendsOthers) {
+        const message = othersError(others, item.blNo);
+        if (message) return sendError(res, 400, message);
+      }
+      const nextOthers = cleanOthers(others);
+      const othersDiffer =
+        sendsOthers &&
+        JSON.stringify(nextOthers) !==
+          JSON.stringify(
+            (item.others || []).map((other) => ({
+              title: other.title,
+              amount: toAmount(other.amount),
+            }))
+          );
+      const differs =
+        othersDiffer || CHARGE_KEYS.some((key) => toAmount(row[key]) !== toAmount(item[key]));
       if (!differs) continue;
       if (startedIds.has(String(item.assignment))) {
         return sendError(
@@ -362,6 +427,7 @@ exports.updateAdvanceItems = async (req, res) => {
       CHARGE_KEYS.forEach((key) => {
         item[key] = toAmount(row[key]);
       });
+      if (sendsOthers) item.others = nextOthers;
       changed += 1;
     }
 
