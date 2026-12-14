@@ -53,6 +53,7 @@ const MUST_GRANT = new Set([
   65, 66,
   73, 74,
   75, 76,
+  77, 78, 79,
 ]);
 
 // BL charges on assignments: 75 = view, 76 = edit. Admin always has both;

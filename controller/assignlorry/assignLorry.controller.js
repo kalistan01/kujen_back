@@ -478,9 +478,10 @@ exports.getAllAssignLorries = async (req, res) => {
         ],
       });
     const assignmentsWithStatus = assignments.map((assignment) => {
-      const allCompleted = assignment.containers.every(
-        (c) => c.status === "completed"
-      );
+      // A BL with no containers yet is pending, not completed.
+      const allCompleted =
+        assignment.containers.length > 0 &&
+        assignment.containers.every((c) => c.status === "completed");
       const overallStatus = allCompleted ? "completed" : "pending";
       const obj = assignment.toObject();
       obj.containers = (obj.containers || []).map((container) => ({
@@ -561,9 +562,10 @@ exports.getAssignLorryById = async (req, res) => {
         message: "Assignment not found.",
       });
     }
-    const allCompleted = assignment.containers.every(
-      (c) => c.status === "completed"
-    );
+    // A BL with no containers yet is pending, not completed.
+    const allCompleted =
+      assignment.containers.length > 0 &&
+      assignment.containers.every((c) => c.status === "completed");
     const overallStatus = allCompleted ? "completed" : "pending";
     const assignmentWithStatus = {
       ...assignment.toObject(),
@@ -865,6 +867,8 @@ exports.getAssignLorryByIds = async (req, res) => {
           exporter: { $first: "$exporter" },
           importer: { $first: "$importer" },
           blCharges: { $first: "$blCharges" },
+          requested: { $first: "$requested" },
+          advance: { $first: "$advance" },
           otReceipts: { $first: "$otReceipts" },
           containers: { $push: "$containers" },
         },
@@ -886,6 +890,8 @@ exports.getAssignLorryByIds = async (req, res) => {
           exporter: 1,
           importer: 1,
           blCharges: 1,
+          requested: 1,
+          advance: 1,
           createdBy: "$createdBy.fullName",
           updatedBy: "$updatedBy.fullName",
         },

@@ -348,6 +348,14 @@ const assignLorrySchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+    // Created from an Advanced request with only the BL number. Shows the
+    // "requested" status until containers are added.
+    requested: { type: Boolean, default: false },
+    advance: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Advance",
+      default: null,
+    },
   },
   { timestamps: true }
 );
