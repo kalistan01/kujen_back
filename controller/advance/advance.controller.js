@@ -31,6 +31,8 @@ function toAmount(value) {
   return Number.isFinite(n) && n > 0 ? roundMoney(n) : 0;
 }
 
+const advanceNoText = (value) => `ADV-${String(Number(value) || 0).padStart(4, "0")}`;
+
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 
 // "Others" charges: rows with neither a title nor an amount are dropped.
@@ -449,6 +451,69 @@ exports.updateAdvanceItems = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Could not save the estimates. Please try again.",
+    });
+  }
+};
+
+// Deletes an advance and the BL assignments it created. Not allowed once the
+// advance is paid (mark it unpaid first) or once any of its BLs has started
+// (containers added), so no real work is ever deleted with it.
+exports.deleteAdvance = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendError(res, 400, "Invalid advance ID.");
+    }
+    const advance = await Advance.findById(id);
+    if (!advance) return sendError(res, 404, "Advance not found.");
+
+    if (advance.payment?.status === "paid") {
+      return sendError(
+        res,
+        400,
+        "This advance is paid. Mark it as unpaid first, then delete it."
+      );
+    }
+
+    const ids = advance.items.map((item) => item.assignment).filter(Boolean);
+    const assignments = await AssignLorry.find({ _id: { $in: ids } }).select(
+      "blNo containers"
+    );
+    const started = assignments.filter(hasStarted);
+    if (started.length) {
+      const names = started.map((item) => item.blNo).join(", ");
+      return sendError(
+        res,
+        400,
+        started.length === 1
+          ? `BL ${names} has started (containers added), so this advance cannot be deleted.`
+          : `These BLs have started (containers added): ${names}. This advance cannot be deleted.`
+      );
+    }
+
+    // Only the assignments this advance created (still linked to it) are removed.
+    const toDelete = await AssignLorry.find({ _id: { $in: ids }, advance: advance._id }).select("_id");
+    if (toDelete.length) {
+      await AssignLorry.deleteMany({ _id: { $in: toDelete.map((item) => item._id) } });
+    }
+    await Advance.deleteOne({ _id: advance._id });
+
+    toDelete.forEach((item) => syncAssignment(req, "deleted", item._id));
+    emitChange(req, {
+      module: "advance",
+      action: "deleted",
+      id: advance._id,
+      data: null,
+    });
+    res.status(200).json({
+      success: true,
+      deletedBls: toDelete.length,
+      message: `${advanceNoText(advance.advanceNo)} deleted.`,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Could not delete the advance. Please try again.",
     });
   }
 };
