@@ -135,6 +135,17 @@ exports.createLorryOwner = async (req, res) => {
 
 exports.getAllLorryOwners = async (req, res) => {
   try {
+    // ?view=options: just names and ids for filter dropdowns (Assignments
+    // page). Skips the lorry lookup and the in-use check on assignments.
+    if (req.query.view === "options") {
+      const owners = await LorryOwner.find()
+        .select("ownerName companyName")
+        .lean();
+      const data = owners.filter((owner) =>
+        isOwnerInScope(req.authRole, owner._id)
+      );
+      return res.status(200).json({ success: true, data });
+    }
     const owners = await LorryOwner.find().lean();
     const lorries = await markLorriesInUse(await Lorry.find().lean());
     const scopedOwners = owners.filter((owner) =>

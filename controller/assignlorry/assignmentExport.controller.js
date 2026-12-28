@@ -692,6 +692,21 @@ function applyListFilters(assignments, query = {}) {
   });
 }
 
+// "R673" -> 673. No number yet sorts as newest, so it stays on top.
+function regNumber(value) {
+  const digits = String(value || "").match(/\d+/);
+  return digits ? Number(digits[0]) : Infinity;
+}
+
+// Highest REG NO first, same as the Assignments page (newui lib/regOrder.ts).
+// Equal numbers keep the newest-created order the rows were loaded in.
+function byRegNo(a, b) {
+  const left = regNumber(a.regNo);
+  const right = regNumber(b.regNo);
+  if (left === right) return 0;
+  return right > left ? 1 : -1;
+}
+
 async function loadAssignments(query = {}) {
   const rows = await AssignLorry.find({})
     .populate({ path: "createdBy", select: "fullName" })
@@ -706,7 +721,7 @@ async function loadAssignments(query = {}) {
     status: assignmentStatus(assignment),
   }));
 
-  return applyListFilters(assignments, query);
+  return applyListFilters(assignments, query).sort(byRegNo);
 }
 
 async function buildListExcel(assignments) {

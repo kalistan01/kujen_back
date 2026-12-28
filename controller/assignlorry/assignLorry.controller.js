@@ -454,8 +454,90 @@ exports.getFclExtended = async (req, res) => {
   }
 };
 
+// Only the fields the Assignments page (/assignments and its Containers and
+// Documents tabs, plus print) reads. Requested with ?view=list. Reports still
+// call GET /assignlorry without it and get the full records.
+const LIST_VIEW_FIELDS = [
+  "blNo",
+  "regNo",
+  "cusdecNo",
+  "cusdecDate",
+  "fclDueDate",
+  "item",
+  "exporter",
+  "importer",
+  "createdAt",
+  "containers._id",
+  "containers.status",
+  "containers.containerNo",
+  "containers.vocNo",
+  "containers.billNumber",
+  "containers.containerOut",
+  "containers.lorryId",
+  "containers.loadingDate",
+  "containers.demoundDate",
+  "containers.buyer",
+  "containers.destination",
+  "containers.sourceContainerId",
+  "containers.tripKind",
+  "containers.weight",
+  "containers.dayHire",
+  "containers.outHire",
+  "containers.other",
+  "containers.heldUp",
+  "containers.return",
+  "containers.advanced",
+  "containers.advancedDate",
+  "containers.balancePaid",
+  "containers.balanceDate",
+  "containers.agentFee",
+  "containers.transportCommission",
+  "containers.fcl",
+  "containers.createdAt",
+  "containers.documents._id",
+  "containers.documents.slot",
+  "containers.documents.originalName",
+  "containers.documents.mimeType",
+  "containers.documents.uploadedAt",
+].join(" ");
+
+async function getAssignmentListView(req, res) {
+  const assignments = await AssignLorry.find({})
+    .select(LIST_VIEW_FIELDS)
+    .sort({ createdAt: -1 })
+    .populate({
+      path: "containers.lorryId",
+      select: "lorryNum capacity owner",
+      populate: { path: "owner", select: "ownerName companyName" },
+    })
+    .populate({ path: "containers.buyer", select: "name" })
+    .populate({ path: "containers.destination", select: "location" })
+    .lean();
+
+  const data = assignments.map((assignment) => {
+    const containers = (assignment.containers || []).filter(Boolean);
+    // A BL with no containers yet is pending, not completed.
+    const allCompleted =
+      containers.length > 0 &&
+      containers.every((container) => container.status === "completed");
+    return redactAssignment(
+      {
+        ...assignment,
+        containers,
+        status: allCompleted ? "completed" : "pending",
+      },
+      req.authRole
+    );
+  });
+
+  res.status(200).json({ success: true, count: data.length, data });
+}
+
 exports.getAllAssignLorries = async (req, res) => {
   try {
+    if (req.query.view === "list") {
+      return await getAssignmentListView(req, res);
+    }
     const assignments = await AssignLorry.find({})
       .sort({ createdAt: -1 })
       .populate({ path: "createdBy", select: "fullName" })
