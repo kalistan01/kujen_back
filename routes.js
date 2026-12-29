@@ -18,5 +18,6 @@ router.use('/attendance', require('./controller/attendance/attendance.routes'));
 router.use('/dashboard', require('./controller/dashboard/dashboad.routes'));
 router.use('/logs', require('./controller/log/log.routes'));
 router.use('/note', require('./controller/note/note.routes'));
+router.use('/integration', require('./controller/integration/integration.routes'));
 
 module.exports = router;

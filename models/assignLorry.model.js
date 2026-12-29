@@ -47,6 +47,16 @@ const assignLorrySchema = new mongoose.Schema(
       },
       doCharges: { type: Number, default: 0 },
       containerDeposit: { type: Number, default: 0 },
+      // Container deposit follow-up. Never part of the charges total.
+      depositStatus: {
+        type: String,
+        enum: ["", "no-deposit", "submitted", "received"],
+        default: "",
+      },
+      depositDate: { type: String, trim: true, default: "" },
+      depositSubmittedDate: { type: String, trim: true, default: "" },
+      depositReceivedDate: { type: String, trim: true, default: "" },
+      depositReceivedAmount: { type: Number, default: 0 },
       slpaCharges: { type: Number, default: 0 },
       slsiCharge: { type: Number, default: 0 },
       rctCharges: { type: Number, default: 0 },

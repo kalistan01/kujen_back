@@ -1207,6 +1207,47 @@ const blChargeRows = (rows, withName = false) =>
     })
     .filter((row) => row.amount > 0 || (withName && row.name));
 
+const DEPOSIT_KEYS = [
+  "depositStatus",
+  "depositDate",
+  "depositSubmittedDate",
+  "depositReceivedDate",
+  "depositReceivedAmount",
+];
+
+/** Container deposit follow-up from the form: only what its status needs. */
+function readDeposit(body, containerDeposit) {
+  const status = String(body.depositStatus || "");
+  const deposit = {
+    depositStatus: status,
+    depositDate: status === "no-deposit" ? "" : blChargeDate(body.depositDate),
+    depositSubmittedDate: "",
+    depositReceivedDate: "",
+    depositReceivedAmount: 0,
+  };
+  if (!["", "no-deposit", "submitted", "received"].includes(status)) {
+    return { error: "Invalid deposit status." };
+  }
+  if (status === "no-deposit" && containerDeposit > 0) {
+    return { error: "A BL with a container deposit cannot be marked No Deposit." };
+  }
+  if (status === "submitted" || status === "received") {
+    if (!containerDeposit) return { error: "Enter the container deposit amount." };
+    deposit.depositSubmittedDate = blChargeDate(body.depositSubmittedDate);
+    if (!deposit.depositSubmittedDate) return { error: "Enter the FCL submitted date." };
+  }
+  if (status === "received") {
+    const received = Number(body.depositReceivedAmount);
+    deposit.depositReceivedDate = blChargeDate(body.depositReceivedDate);
+    if (!deposit.depositReceivedDate) return { error: "Enter the deposit received date." };
+    if (!Number.isFinite(received) || received < 0 || received > containerDeposit) {
+      return { error: "Received amount must be between 0 and the container deposit." };
+    }
+    deposit.depositReceivedAmount = received;
+  }
+  return { deposit };
+}
+
 exports.updateBlCharges = async (req, res) => {
   try {
     const { id } = req.params;
@@ -1239,6 +1280,18 @@ exports.updateBlCharges = async (req, res) => {
       others: blChargeRows(body.others, true),
       updatedAt: new Date(),
     };
+
+    if (body.depositStatus === undefined) {
+      // A page opened before this feature does not send these; keep what is saved.
+      const saved = await AssignLorry.findById(id).select("blCharges").lean();
+      DEPOSIT_KEYS.forEach((key) => {
+        if (saved?.blCharges?.[key] !== undefined) blCharges[key] = saved.blCharges[key];
+      });
+    } else {
+      const { deposit, error } = readDeposit(body, blCharges.containerDeposit);
+      if (error) return res.status(400).json({ success: false, message: error });
+      Object.assign(blCharges, deposit);
+    }
 
     const updatedAssignment = await AssignLorry.findByIdAndUpdate(
       id,
