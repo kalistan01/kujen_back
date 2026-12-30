@@ -1215,28 +1215,31 @@ const DEPOSIT_KEYS = [
   "depositReceivedAmount",
 ];
 
-/** Container deposit follow-up from the form: only what its status needs. */
+/**
+ * Container deposit follow-up from the form: only what its step needs.
+ * A deposit amount means Refund. FCL can be submitted with or without one;
+ * a received amount needs one.
+ */
 function readDeposit(body, containerDeposit) {
-  const status = String(body.depositStatus || "");
+  // "no-deposit" was a choice in the first version; now an empty amount says it.
+  const status =
+    body.depositStatus === "no-deposit" ? "" : String(body.depositStatus || "");
   const deposit = {
     depositStatus: status,
-    depositDate: status === "no-deposit" ? "" : blChargeDate(body.depositDate),
+    depositDate: containerDeposit > 0 ? blChargeDate(body.depositDate) : "",
     depositSubmittedDate: "",
     depositReceivedDate: "",
     depositReceivedAmount: 0,
   };
-  if (!["", "no-deposit", "submitted", "received"].includes(status)) {
+  if (!["", "submitted", "received"].includes(status)) {
     return { error: "Invalid deposit status." };
   }
-  if (status === "no-deposit" && containerDeposit > 0) {
-    return { error: "A BL with a container deposit cannot be marked No Deposit." };
-  }
   if (status === "submitted" || status === "received") {
-    if (!containerDeposit) return { error: "Enter the container deposit amount." };
     deposit.depositSubmittedDate = blChargeDate(body.depositSubmittedDate);
     if (!deposit.depositSubmittedDate) return { error: "Enter the FCL submitted date." };
   }
   if (status === "received") {
+    if (!containerDeposit) return { error: "Enter the container deposit amount." };
     const received = Number(body.depositReceivedAmount);
     deposit.depositReceivedDate = blChargeDate(body.depositReceivedDate);
     if (!deposit.depositReceivedDate) return { error: "Enter the deposit received date." };
